@@ -1,0 +1,6 @@
+{
+  "name": "DisiplinTrade",
+  "description": "Panduan strategi day trading dan swing trading, manajemen risiko, kalkulator posisi, dan checklist anti boncos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

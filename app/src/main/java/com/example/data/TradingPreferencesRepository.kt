@@ -1,0 +1,84 @@
+package com.example.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.tradingDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "disiplin_trade_prefs"
+)
+
+data class TradingUserPrefs(
+    val darkTheme: Boolean = true,
+    val bookmarkedTipIds: Set<String> = emptySet(),
+    val checkedChecklistIds: Set<String> = emptySet(),
+    val emotionStatus: String = "CALM",
+    val currency: String = "IDR"
+)
+
+class TradingPreferencesRepository(private val context: Context) {
+
+    private object Keys {
+        val DARK_THEME = booleanPreferencesKey("dark_theme")
+        val BOOKMARKED_TIPS = stringSetPreferencesKey("bookmarked_tips")
+        val CHECKED_CHECKLIST = stringSetPreferencesKey("checked_checklist")
+        val EMOTION_STATUS = stringPreferencesKey("emotion_status")
+        val CURRENCY = stringPreferencesKey("currency")
+    }
+
+    val prefsFlow: Flow<TradingUserPrefs> = context.tradingDataStore.data.map { prefs ->
+        TradingUserPrefs(
+            darkTheme = prefs[Keys.DARK_THEME] ?: true,
+            bookmarkedTipIds = prefs[Keys.BOOKMARKED_TIPS] ?: emptySet(),
+            checkedChecklistIds = prefs[Keys.CHECKED_CHECKLIST] ?: emptySet(),
+            emotionStatus = prefs[Keys.EMOTION_STATUS] ?: "CALM",
+            currency = prefs[Keys.CURRENCY] ?: "IDR"
+        )
+    }
+
+    suspend fun setDarkTheme(enabled: Boolean) {
+        context.tradingDataStore.edit { prefs ->
+            prefs[Keys.DARK_THEME] = enabled
+        }
+    }
+
+    suspend fun toggleBookmark(tipId: String) {
+        context.tradingDataStore.edit { prefs ->
+            val current = prefs[Keys.BOOKMARKED_TIPS] ?: emptySet()
+            prefs[Keys.BOOKMARKED_TIPS] = if (tipId in current) current - tipId else current + tipId
+        }
+    }
+
+    suspend fun toggleChecklistItem(itemId: String) {
+        context.tradingDataStore.edit { prefs ->
+            val current = prefs[Keys.CHECKED_CHECKLIST] ?: emptySet()
+            prefs[Keys.CHECKED_CHECKLIST] = if (itemId in current) current - itemId else current + itemId
+        }
+    }
+
+    suspend fun resetChecklistForIds(idsToClear: Set<String>) {
+        context.tradingDataStore.edit { prefs ->
+            val current = prefs[Keys.CHECKED_CHECKLIST] ?: emptySet()
+            prefs[Keys.CHECKED_CHECKLIST] = current - idsToClear
+        }
+    }
+
+    suspend fun setEmotionStatus(status: String) {
+        context.tradingDataStore.edit { prefs ->
+            prefs[Keys.EMOTION_STATUS] = status
+        }
+    }
+
+    suspend fun setCurrency(currency: String) {
+        context.tradingDataStore.edit { prefs ->
+            prefs[Keys.CURRENCY] = currency
+        }
+    }
+}
