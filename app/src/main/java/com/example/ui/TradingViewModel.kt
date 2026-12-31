@@ -8,6 +8,8 @@ import com.example.data.TradingPreferencesRepository
 import com.example.model.AppTab
 import com.example.model.ChecklistCategory
 import com.example.model.EmotionState
+import com.example.model.GlossaryCategory
+import com.example.model.StockTerm
 import com.example.model.TradingCategory
 import com.example.model.TradingTip
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +25,10 @@ data class TradingUiState(
     val searchQuery: String = "",
     val selectedTip: TradingTip? = null,
     val bookmarkedTipIds: Set<String> = emptySet(),
+    val selectedGlossaryCategory: GlossaryCategory = GlossaryCategory.ALL,
+    val glossarySearchQuery: String = "",
+    val selectedTerm: StockTerm? = null,
+    val bookmarkedTermIds: Set<String> = emptySet(),
     val selectedChecklistCategory: ChecklistCategory = ChecklistCategory.DAY,
     val checkedChecklistIds: Set<String> = emptySet(),
     val emotionState: EmotionState = EmotionState.CALM,
@@ -52,6 +58,7 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
                     state.copy(
                         darkTheme = prefs.darkTheme,
                         bookmarkedTipIds = prefs.bookmarkedTipIds,
+                        bookmarkedTermIds = prefs.bookmarkedTermIds,
                         checkedChecklistIds = prefs.checkedChecklistIds,
                         emotionState = emotionStatusOrDefault(prefs.emotionStatus),
                         currency = prefs.currency,
@@ -125,6 +132,34 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
             state.copy(bookmarkedTipIds = updated)
         }
         viewModelScope.launch { prefsRepo.toggleBookmark(tipId) }
+    }
+
+    fun selectGlossaryCategory(category: GlossaryCategory) {
+        _uiState.update { it.copy(selectedGlossaryCategory = category) }
+    }
+
+    fun updateGlossarySearchQuery(query: String) {
+        _uiState.update { it.copy(glossarySearchQuery = query) }
+    }
+
+    fun openTermDetail(term: StockTerm) {
+        _uiState.update { it.copy(selectedTerm = term) }
+    }
+
+    fun closeTermDetail() {
+        _uiState.update { it.copy(selectedTerm = null) }
+    }
+
+    fun toggleTermBookmark(termId: String) {
+        _uiState.update { state ->
+            val updated = if (termId in state.bookmarkedTermIds) {
+                state.bookmarkedTermIds - termId
+            } else {
+                state.bookmarkedTermIds + termId
+            }
+            state.copy(bookmarkedTermIds = updated)
+        }
+        viewModelScope.launch { prefsRepo.toggleTermBookmark(termId) }
     }
 
     fun selectChecklistCategory(category: ChecklistCategory) {

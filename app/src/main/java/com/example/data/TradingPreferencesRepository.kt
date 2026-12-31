@@ -18,6 +18,7 @@ private val Context.tradingDataStore: DataStore<Preferences> by preferencesDataS
 data class TradingUserPrefs(
     val darkTheme: Boolean = true,
     val bookmarkedTipIds: Set<String> = emptySet(),
+    val bookmarkedTermIds: Set<String> = emptySet(),
     val checkedChecklistIds: Set<String> = emptySet(),
     val emotionStatus: String = "CALM",
     val currency: String = "IDR"
@@ -28,6 +29,7 @@ class TradingPreferencesRepository(private val context: Context) {
     private object Keys {
         val DARK_THEME = booleanPreferencesKey("dark_theme")
         val BOOKMARKED_TIPS = stringSetPreferencesKey("bookmarked_tips")
+        val BOOKMARKED_TERMS = stringSetPreferencesKey("bookmarked_terms")
         val CHECKED_CHECKLIST = stringSetPreferencesKey("checked_checklist")
         val EMOTION_STATUS = stringPreferencesKey("emotion_status")
         val CURRENCY = stringPreferencesKey("currency")
@@ -37,6 +39,7 @@ class TradingPreferencesRepository(private val context: Context) {
         TradingUserPrefs(
             darkTheme = prefs[Keys.DARK_THEME] ?: true,
             bookmarkedTipIds = prefs[Keys.BOOKMARKED_TIPS] ?: emptySet(),
+            bookmarkedTermIds = prefs[Keys.BOOKMARKED_TERMS] ?: emptySet(),
             checkedChecklistIds = prefs[Keys.CHECKED_CHECKLIST] ?: emptySet(),
             emotionStatus = prefs[Keys.EMOTION_STATUS] ?: "CALM",
             currency = prefs[Keys.CURRENCY] ?: "IDR"
@@ -53,6 +56,13 @@ class TradingPreferencesRepository(private val context: Context) {
         context.tradingDataStore.edit { prefs ->
             val current = prefs[Keys.BOOKMARKED_TIPS] ?: emptySet()
             prefs[Keys.BOOKMARKED_TIPS] = if (tipId in current) current - tipId else current + tipId
+        }
+    }
+
+    suspend fun toggleTermBookmark(termId: String) {
+        context.tradingDataStore.edit { prefs ->
+            val current = prefs[Keys.BOOKMARKED_TERMS] ?: emptySet()
+            prefs[Keys.BOOKMARKED_TERMS] = if (termId in current) current - termId else current + termId
         }
     }
 

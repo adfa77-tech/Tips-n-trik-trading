@@ -24,10 +24,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.DarkMode
@@ -64,9 +66,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.model.AppTab
 import com.example.ui.TradingViewModel
+import com.example.ui.components.TermDetailSheet
 import com.example.ui.components.TipDetailSheet
 import com.example.ui.screens.CalculatorScreen
 import com.example.ui.screens.ChecklistScreen
+import com.example.ui.screens.GlossaryScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.StrategiesScreen
 import com.example.ui.theme.DisiplinTradeTheme
@@ -107,14 +111,15 @@ private val navItems = listOf(
     NavItem(AppTab.HOME, Icons.Rounded.Home, Icons.Outlined.Home),
     NavItem(AppTab.STRATEGIES, Icons.Rounded.MenuBook, Icons.Outlined.MenuBook),
     NavItem(AppTab.CALCULATOR, Icons.Rounded.Calculate, Icons.Outlined.Calculate),
-    NavItem(AppTab.CHECKLIST, Icons.Rounded.Checklist, Icons.Outlined.Checklist)
+    NavItem(AppTab.CHECKLIST, Icons.Rounded.Checklist, Icons.Outlined.Checklist),
+    NavItem(AppTab.GLOSSARY, Icons.Rounded.AutoStories, Icons.Outlined.AutoStories)
 )
 
 @Composable
 fun DisiplinTradeApp(viewModel: TradingViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    BackHandler(enabled = uiState.currentTab != AppTab.HOME && uiState.selectedTip == null) {
+    BackHandler(enabled = uiState.currentTab != AppTab.HOME && uiState.selectedTip == null && uiState.selectedTerm == null) {
         viewModel.selectTab(AppTab.HOME)
     }
 
@@ -266,6 +271,15 @@ fun DisiplinTradeApp(viewModel: TradingViewModel) {
             }
         )
     }
+
+    uiState.selectedTerm?.let { term ->
+        TermDetailSheet(
+            term = term,
+            isBookmarked = term.id in uiState.bookmarkedTermIds,
+            onDismiss = { viewModel.closeTermDetail() },
+            onToggleBookmark = { viewModel.toggleTermBookmark(term.id) }
+        )
+    }
 }
 
 @Composable
@@ -376,6 +390,14 @@ private fun AppTabContent(
                 onToggleItem = { viewModel.toggleChecklistItem(it) },
                 onResetCategory = { viewModel.resetCurrentChecklist() },
                 onEmotionSelected = { viewModel.setEmotionState(it) }
+            )
+
+            AppTab.GLOSSARY -> GlossaryScreen(
+                uiState = uiState,
+                onCategorySelected = { viewModel.selectGlossaryCategory(it) },
+                onSearchChange = { viewModel.updateGlossarySearchQuery(it) },
+                onTermClick = { viewModel.openTermDetail(it) },
+                onToggleBookmark = { viewModel.toggleTermBookmark(it) }
             )
         }
     }

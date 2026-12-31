@@ -63,9 +63,32 @@ enum class EmotionState(val key: String, val label: String, val subtitle: String
     REVENGE("REVENGE", "Emosi / Balas Dendam", "Baru loss dan ingin langsung balik modal? STOP")
 }
 
+enum class GlossaryCategory(val label: String) {
+    ALL("Semua"),
+    BASICS("Dasar & Order"),
+    FUNDAMENTAL("Fundamental"),
+    TECHNICAL("Teknikal"),
+    CORPORATE("Aksi Korporasi"),
+    FLOW("Bandarmologi"),
+    RISK_PSY("Risiko & Mental"),
+    SAVED("Tersimpan")
+}
+
+data class StockTerm(
+    val id: String,
+    val term: String,
+    val abbreviation: String,
+    val category: GlossaryCategory,
+    val shortDefinition: String,
+    val detailedExplanation: String,
+    val example: String,
+    val proTip: String
+)
+
 enum class AppTab(val label: String) {
     HOME("Beranda"),
     STRATEGIES("Strategi"),
     CALCULATOR("Kalkulator"),
-    CHECKLIST("Checklist")
+    CHECKLIST("Checklist"),
+    GLOSSARY("Kamus")
 }
