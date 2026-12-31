@@ -85,6 +85,50 @@ data class StockTerm(
     val proTip: String
 )
 
+enum class CourseLevel(val label: String) {
+    BEGINNER("Pemula"),
+    INTERMEDIATE("Menengah"),
+    ADVANCED("Mahir")
+}
+
+data class LessonSection(
+    val heading: String,
+    val body: String
+)
+
+data class CourseLesson(
+    val id: String,
+    val moduleId: String,
+    val code: String,
+    val title: String,
+    val summary: String,
+    val readMinutes: Int,
+    val sections: List<LessonSection>,
+    val keyRuleLabel: String,
+    val keyRuleContent: String,
+    val caseStudy: String,
+    val takeaway: String
+)
+
+data class QuizQuestion(
+    val id: String,
+    val question: String,
+    val options: List<String>,
+    val correctIndex: Int,
+    val explanation: String
+)
+
+data class CourseModule(
+    val id: String,
+    val numberLabel: String,
+    val title: String,
+    val description: String,
+    val level: CourseLevel,
+    val estimatedMinutes: Int,
+    val lessons: List<CourseLesson>,
+    val quiz: List<QuizQuestion>
+)
+
 enum class AppTab(val label: String) {
     HOME("Beranda"),
     STRATEGIES("Strategi"),

@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -72,6 +73,9 @@ import com.example.ui.screens.CalculatorScreen
 import com.example.ui.screens.ChecklistScreen
 import com.example.ui.screens.GlossaryScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.LearningScreen
+import com.example.ui.screens.LessonReaderScreen
+import com.example.ui.screens.ModuleQuizScreen
 import com.example.ui.screens.StrategiesScreen
 import com.example.ui.theme.DisiplinTradeTheme
 
@@ -118,6 +122,48 @@ private val navItems = listOf(
 @Composable
 fun DisiplinTradeApp(viewModel: TradingViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val activeLesson = uiState.activeLesson
+    val activeQuizModule = uiState.activeQuizModule
+
+    if (activeLesson != null) {
+        LessonReaderScreen(
+            lesson = activeLesson,
+            isCompleted = activeLesson.id in uiState.completedLessonIds,
+            onBack = { viewModel.closeLesson() },
+            onToggleComplete = { viewModel.toggleLessonCompleted(activeLesson.id) },
+            onCompleteAndNext = { next ->
+                viewModel.markLessonCompleted(activeLesson.id)
+                viewModel.openLesson(next)
+            },
+            onCompleteAndQuiz = { module ->
+                viewModel.markLessonCompleted(activeLesson.id)
+                viewModel.openModuleQuiz(module)
+            }
+        )
+        return
+    }
+
+    if (activeQuizModule != null) {
+        ModuleQuizScreen(
+            module = activeQuizModule,
+            onBack = { viewModel.closeModuleQuiz() },
+            onQuizPassed = { viewModel.markQuizPassed(activeQuizModule.id) }
+        )
+        return
+    }
+
+    if (uiState.isLearningOpen) {
+        LearningScreen(
+            uiState = uiState,
+            onBack = { viewModel.closeLearning() },
+            onToggleModule = { viewModel.toggleExpandedModule(it) },
+            onOpenLesson = { viewModel.openLesson(it) },
+            onOpenQuiz = { viewModel.openModuleQuiz(it) },
+            onResetProgress = { viewModel.resetLearningProgress() }
+        )
+        return
+    }
 
     BackHandler(enabled = uiState.currentTab != AppTab.HOME && uiState.selectedTip == null && uiState.selectedTerm == null) {
         viewModel.selectTab(AppTab.HOME)
@@ -173,6 +219,16 @@ fun DisiplinTradeApp(viewModel: TradingViewModel) {
                     }
                     Spacer(modifier = Modifier.weight(1f))
                     IconButton(
+                        onClick = { viewModel.openLearning() },
+                        modifier = Modifier.testTag("rail_learning_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.School,
+                            contentDescription = "Akademi Saham Tuntas",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(
                         onClick = { viewModel.toggleTheme() },
                         modifier = Modifier.testTag("theme_toggle_button")
                     ) {
@@ -191,6 +247,7 @@ fun DisiplinTradeApp(viewModel: TradingViewModel) {
                         DisiplinTopBar(
                             darkTheme = uiState.darkTheme,
                             onToggleTheme = { viewModel.toggleTheme() },
+                            onOpenLearning = { viewModel.openLearning() },
                             showThemeAction = false
                         )
                     }
@@ -205,11 +262,12 @@ fun DisiplinTradeApp(viewModel: TradingViewModel) {
         } else {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
-                contentWindowInsets = WindowInsets.safeDrawing,
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {
                     DisiplinTopBar(
                         darkTheme = uiState.darkTheme,
                         onToggleTheme = { viewModel.toggleTheme() },
+                        onOpenLearning = { viewModel.openLearning() },
                         showThemeAction = true
                     )
                 },
@@ -286,6 +344,7 @@ fun DisiplinTradeApp(viewModel: TradingViewModel) {
 private fun DisiplinTopBar(
     darkTheme: Boolean,
     onToggleTheme: () -> Unit,
+    onOpenLearning: () -> Unit,
     showThemeAction: Boolean
 ) {
     Surface(
@@ -327,16 +386,28 @@ private fun DisiplinTopBar(
                 )
             }
 
-            if (showThemeAction) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
-                    onClick = onToggleTheme,
-                    modifier = Modifier.testTag("theme_toggle_button")
+                    onClick = onOpenLearning,
+                    modifier = Modifier.testTag("topbar_learning_button")
                 ) {
                     Icon(
-                        imageVector = if (darkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                        contentDescription = stringResource(R.string.action_toggle_theme),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        imageVector = Icons.Rounded.School,
+                        contentDescription = "Akademi Saham Tuntas",
+                        tint = MaterialTheme.colorScheme.primary
                     )
+                }
+                if (showThemeAction) {
+                    IconButton(
+                        onClick = onToggleTheme,
+                        modifier = Modifier.testTag("theme_toggle_button")
+                    ) {
+                        Icon(
+                            imageVector = if (darkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                            contentDescription = stringResource(R.string.action_toggle_theme),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
@@ -359,7 +430,8 @@ private fun AppTabContent(
                 uiState = uiState,
                 onOpenCategory = { viewModel.openStrategiesWithCategory(it) },
                 onOpenTipById = { viewModel.openTipById(it) },
-                onOpenTab = { viewModel.selectTab(it) }
+                onOpenTab = { viewModel.selectTab(it) },
+                onOpenLearning = { viewModel.openLearning() }
             )
 
             AppTab.STRATEGIES -> StrategiesScreen(

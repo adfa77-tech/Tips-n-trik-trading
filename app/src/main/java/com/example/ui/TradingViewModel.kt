@@ -7,6 +7,8 @@ import com.example.data.TradingPlaybookData
 import com.example.data.TradingPreferencesRepository
 import com.example.model.AppTab
 import com.example.model.ChecklistCategory
+import com.example.model.CourseLesson
+import com.example.model.CourseModule
 import com.example.model.EmotionState
 import com.example.model.GlossaryCategory
 import com.example.model.StockTerm
@@ -29,6 +31,12 @@ data class TradingUiState(
     val glossarySearchQuery: String = "",
     val selectedTerm: StockTerm? = null,
     val bookmarkedTermIds: Set<String> = emptySet(),
+    val isLearningOpen: Boolean = false,
+    val activeLesson: CourseLesson? = null,
+    val activeQuizModule: CourseModule? = null,
+    val expandedModuleId: String? = "mod_1",
+    val completedLessonIds: Set<String> = emptySet(),
+    val passedQuizModuleIds: Set<String> = emptySet(),
     val selectedChecklistCategory: ChecklistCategory = ChecklistCategory.DAY,
     val checkedChecklistIds: Set<String> = emptySet(),
     val emotionState: EmotionState = EmotionState.CALM,
@@ -59,6 +67,8 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
                         darkTheme = prefs.darkTheme,
                         bookmarkedTipIds = prefs.bookmarkedTipIds,
                         bookmarkedTermIds = prefs.bookmarkedTermIds,
+                        completedLessonIds = prefs.completedLessonIds,
+                        passedQuizModuleIds = prefs.passedQuizModuleIds,
                         checkedChecklistIds = prefs.checkedChecklistIds,
                         emotionState = emotionStatusOrDefault(prefs.emotionStatus),
                         currency = prefs.currency,
@@ -160,6 +170,80 @@ class TradingViewModel(application: Application) : AndroidViewModel(application)
             state.copy(bookmarkedTermIds = updated)
         }
         viewModelScope.launch { prefsRepo.toggleTermBookmark(termId) }
+    }
+
+    fun openLearning() {
+        _uiState.update { it.copy(isLearningOpen = true) }
+    }
+
+    fun closeLearning() {
+        _uiState.update { it.copy(isLearningOpen = false, activeLesson = null, activeQuizModule = null) }
+    }
+
+    fun toggleExpandedModule(moduleId: String) {
+        _uiState.update {
+            it.copy(expandedModuleId = if (it.expandedModuleId == moduleId) null else moduleId)
+        }
+    }
+
+    fun openLesson(lesson: CourseLesson) {
+        _uiState.update {
+            it.copy(
+                isLearningOpen = true,
+                activeLesson = lesson,
+                activeQuizModule = null,
+                expandedModuleId = lesson.moduleId
+            )
+        }
+    }
+
+    fun closeLesson() {
+        _uiState.update { it.copy(activeLesson = null) }
+    }
+
+    fun openModuleQuiz(module: CourseModule) {
+        _uiState.update {
+            it.copy(
+                isLearningOpen = true,
+                activeQuizModule = module,
+                activeLesson = null
+            )
+        }
+    }
+
+    fun closeModuleQuiz() {
+        _uiState.update { it.copy(activeQuizModule = null) }
+    }
+
+    fun toggleLessonCompleted(lessonId: String) {
+        val nowCompleted = lessonId !in _uiState.value.completedLessonIds
+        _uiState.update { state ->
+            val updated = if (nowCompleted) {
+                state.completedLessonIds + lessonId
+            } else {
+                state.completedLessonIds - lessonId
+            }
+            state.copy(completedLessonIds = updated)
+        }
+        viewModelScope.launch { prefsRepo.setLessonCompleted(lessonId, nowCompleted) }
+    }
+
+    fun markLessonCompleted(lessonId: String) {
+        if (lessonId in _uiState.value.completedLessonIds) return
+        _uiState.update { it.copy(completedLessonIds = it.completedLessonIds + lessonId) }
+        viewModelScope.launch { prefsRepo.setLessonCompleted(lessonId, true) }
+    }
+
+    fun markQuizPassed(moduleId: String) {
+        _uiState.update { it.copy(passedQuizModuleIds = it.passedQuizModuleIds + moduleId) }
+        viewModelScope.launch { prefsRepo.markQuizPassed(moduleId) }
+    }
+
+    fun resetLearningProgress() {
+        _uiState.update {
+            it.copy(completedLessonIds = emptySet(), passedQuizModuleIds = emptySet())
+        }
+        viewModelScope.launch { prefsRepo.resetLearningProgress() }
     }
 
     fun selectChecklistCategory(category: ChecklistCategory) {
